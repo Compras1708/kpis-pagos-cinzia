@@ -302,10 +302,10 @@ return null;
 }
 
 const ALL = [];
-// mode: "date" = debitado si la fecha ya pasó; "done" = siempre debitado; "proj" = siempre a debitar (por girar)
+// mode: "date" = debitado si la fecha ya pasó; "done" = siempre debitado; "proj" = lo cargado en "por girar": a debitar solo si su mes es el actual o futuro (si es de un mes ya cerrado se considera debitado)
 function addRows(arr, type, mode){
 arr.forEach(function(r){
-const proj = mode==="proj" ? true : (mode==="done" ? false : !isDone(r[0],r[1],r[2]));
+const proj = mode==="proj" ? (r[0]*12+r[1] >= TODAY_Y*12+TODAY_M) : (mode==="done" ? false : !isDone(r[0],r[1],r[2]));
 ALL.push({y:r[0], m:r[1], d:r[2], amt:r[3], name:r[4], type:type, proj:proj});
 });
 }
@@ -653,9 +653,9 @@ else mtxt = sel.map(function(m){ return MONTH_SHORT[m-1]; }).join(", ");
 document.getElementById("subtitle").textContent = "Mostrando: "+mtxt+" · "+(selectedYear==="todos"?"jul 2025 en adelante":"año "+selectedYear)+" · débitos realizados (color lleno) y a realizar (rayado) por mes";
 document.getElementById("footerNote").innerHTML =
 'Datos sincronizados desde Google Drive · planilla "Historial de pagos" · foto al '+SYNC_DATE+'.<br>' +
-'<b>Cómo se arma el gráfico:</b> "debitado" = pagos con fecha hasta hoy ('+TODAY_D+'/'+TODAY_M+'/'+TODAY_Y+') de los historiales (echeqs, cheques físicos, transferencias, efectivo). "A debitar" = pagos de los historiales con fecha posterior a hoy + todo lo cargado en "Echeqs por girar", "Transferencias por girar" y "Efectivo por girar". Incluye 2026 y 2027, desde julio 2025.<br>' +
+'<b>Cómo se arma el gráfico:</b> "debitado" = pagos con fecha hasta hoy ('+TODAY_D+'/'+TODAY_M+'/'+TODAY_Y+') de los historiales (echeqs, cheques físicos, transferencias, efectivo). "A debitar" = pagos de los historiales con fecha posterior a hoy + lo cargado en "Echeqs por girar", "Transferencias por girar" y "Efectivo por girar" con fecha del mes actual en adelante (lo de meses ya cerrados se considera debitado). Incluye 2026 y 2027, desde julio 2025.<br>' +
 '<b>Compras internacionales:</b> solo lo ya pagado — CNC Router completo (mercadería U$D 32.800 + nacionalización, forwarder, despachante, camión y depósito fiscal; ya importado) y el adelanto 30% de Dongtai (U$D 13.720). Quedan afuera Dongtai 70% y SANJO. Conversión: TC 1540 (nacionalización a TC 1524,5).<br>' +
-'<b>Ojo:</b> el efectivo se carga por mes sin día exacto (se usó día 15); las transferencias sin fecha se ubicaron en agosto (las 6 viejas) o en la fecha de la última sincronización (las nuevas); los cheques "por girar" con fecha ya pasada siguen contando como "a debitar"; la pestaña "Cuentas corrientes" no se grafica.<br>' +
+'<b>Ojo:</b> el efectivo se carga por mes sin día exacto (se usó día 15); las transferencias sin fecha se ubicaron en agosto (las 6 viejas) o en la fecha de la última sincronización (las nuevas); los cheques/transferencias "por girar" con fecha de un mes ya cerrado se cuentan como debitados; la pestaña "Cuentas corrientes" no se grafica.<br>' +
 'La tabla "Urgencia" usa antigüedad de pedidos en Odoo calculada el 29/07 (no actualizada).<br>' +
 'Hacé click en cualquier barra del gráfico mensual para ver el desglose semanal de ese mes.';
 }
@@ -675,7 +675,7 @@ renderUrgencia();
 document.querySelector(".date").textContent = "Hoy: "+TODAY_D+"/"+TODAY_M+"/"+TODAY_Y;
 document.getElementById("mesActualBadge").textContent = "Mes actual: "+MONTH_NAMES[CURRENT_MONTH-1]+" "+CURRENT_YEAR;
 document.getElementById("chartTitle").textContent = "Débitos por mes — realizados y a realizar";
-document.querySelector(".chartcard .ssub").textContent = "Cada color es un tipo de pago. Color lleno = ya debitado (fecha hasta hoy). Rayado = a debitar (fecha futura o cargado en \"por girar\"). La línea punteada marca el mes actual.";
+document.querySelector(".chartcard .ssub").textContent = "Cada color es un tipo de pago. Color lleno = ya debitado (fecha hasta hoy). Rayado = a debitar (fecha futura, o cargado en \"por girar\" con fecha del mes actual en adelante). La línea punteada marca el mes actual.";
 document.querySelector(".legendrow").innerHTML = TYPES.map(function(t){
 return '<div class="it"><span class="swatch" style="background:'+t.color+'"></span>'+t.label+'</div>';
 }).join("") + '<div class="it"><span class="swatch" style="background:#bbb"></span>lleno = debitado</div><div class="it"><span class="swatch" style="background:repeating-linear-gradient(135deg,#bbb 0 2px,#eee 2px 5px)"></span>rayado = a debitar</div>';
