@@ -301,12 +301,27 @@ if(name.indexOf("Dongtai - Pago 30%")===0) return "dongtai";
 return null;
 }
 
+// Unifica variantes de escritura del mismo proveedor (mayúsculas, tildes, typos evidentes) para que el ranking sume bien.
+const CANON = {
+"carpack":"Carpack","caceresferreteria":"Cáceres ferretería","caceres":"Cáceres ferretería","maurotrovato":"Mauro Trovato","maurotrovatto":"Mauro Trovato",
+"textilesdelsuquia":"Textiles del Suquía","textilsuquia":"Textiles del Suquía","siccba":"Siccba","todofer":"Todo Fer","gyg":"G y G","ipipsa":"Ipipsa","resinfibras":"Resinfibras",
+"trv":"TRV","marcoaurelio":"Marco Aurelio Sosa","marcoaureliososa":"Marco Aurelio Sosa","marcosasosa":"Marco Aurelio Sosa","legitel":"Legitel","gurustore":"Gurú store",
+"asia":"Asia","rolagases":"Rola gases","rios":"Rios","rios60saldo":"Rios","peraltagoma":"Peralta gomas","peraltagomas":"Peralta gomas","peraltagom":"Peralta gomas",
+"thinner":"Thinner","espejo":"Espejos","espejos":"Espejos","guayabi":"Guayabi","lubox":"Lubox","bedran":"Lonas Bedran","lonasbedran":"Lonas Bedran",
+"alfaser30saldo":"Alfaser","hura":"Hura SA","hurasa":"Hura SA","cncinusmos":"CNC insumos","alpross":"Alpros","nelson":"Nelson pinturas","roersas":"Roer",
+"mesadasfibras":"Mesadas de fibra","mesadas":"Mesadas de fibra","mesadafibrax3":"Mesadas de fibra","lagoshnos":"Lagos Hnos","lagohnos":"Lagos Hnos"
+};
+function canonName(n){
+const k = String(n).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,"");
+return CANON[k] || n;
+}
+
 const ALL = [];
 // mode: "date" = debitado si la fecha ya pasó; "done" = siempre debitado; "proj" = lo cargado en "por girar": a debitar solo si su mes es el actual o futuro (si es de un mes ya cerrado se considera debitado)
 function addRows(arr, type, mode){
 arr.forEach(function(r){
 const proj = mode==="proj" ? (r[0]*12+r[1] >= TODAY_Y*12+TODAY_M) : (mode==="done" ? false : !isDone(r[0],r[1],r[2]));
-ALL.push({y:r[0], m:r[1], d:r[2], amt:r[3], name:r[4], type:type, proj:proj});
+ALL.push({y:r[0], m:r[1], d:r[2], amt:r[3], name:canonName(r[4]), type:type, proj:proj});
 });
 }
 addRows(ECHEQS,"ech","date"); addRows(POR_GIRAR,"ech","proj");
@@ -653,7 +668,7 @@ else mtxt = sel.map(function(m){ return MONTH_SHORT[m-1]; }).join(", ");
 document.getElementById("subtitle").textContent = "Mostrando: "+mtxt+" · "+(selectedYear==="todos"?"jul 2025 en adelante":"año "+selectedYear)+" · débitos realizados (color lleno) y a realizar (rayado) por mes";
 document.getElementById("footerNote").innerHTML =
 'Datos sincronizados desde Google Drive · planilla "Historial de pagos" · foto al '+SYNC_DATE+'.<br>' +
-'<b>Cómo se arma el gráfico:</b> "debitado" = pagos con fecha hasta hoy ('+TODAY_D+'/'+TODAY_M+'/'+TODAY_Y+') de los historiales (echeqs, cheques físicos, transferencias, efectivo). "A debitar" = pagos de los historiales con fecha posterior a hoy + lo cargado en "Echeqs por girar", "Transferencias por girar" y "Efectivo por girar" con fecha del mes actual en adelante (lo de meses ya cerrados se considera debitado). Incluye 2026 y 2027, desde julio 2025.<br>' +
+'<b>Cómo se arma el gráfico:</b> "debitado" = pagos con fecha hasta hoy ('+TODAY_D+'/'+TODAY_M+'/'+TODAY_Y+') de los historiales (echeqs, cheques físicos, transferencias, efectivo). "A debitar" = pagos de los historiales con fecha posterior a hoy + lo cargado en "Echeqs por girar", "Transferencias por girar" y "Efectivo por girar" con fecha del mes actual en adelante (lo de meses ya cerrados se considera debitado). Incluye 2026 y 2027, desde julio 2025. Los nombres de proveedor con variantes de escritura (mayúsculas, tildes, typos) se unificaron en el ranking.<br>' +
 '<b>Compras internacionales:</b> solo lo ya pagado — CNC Router completo (mercadería U$D 32.800 + nacionalización, forwarder, despachante, camión y depósito fiscal; ya importado) y el adelanto 30% de Dongtai (U$D 13.720). Quedan afuera Dongtai 70% y SANJO. Conversión: TC 1540 (nacionalización a TC 1524,5).<br>' +
 '<b>Ojo:</b> el efectivo se carga por mes sin día exacto (se usó día 15); las transferencias sin fecha se ubicaron en agosto (las 6 viejas) o en la fecha de la última sincronización (las nuevas); los cheques/transferencias "por girar" con fecha de un mes ya cerrado se cuentan como debitados; la pestaña "Cuentas corrientes" no se grafica.<br>' +
 'La tabla "Urgencia" usa antigüedad de pedidos en Odoo calculada el 29/07 (no actualizada).<br>' +
